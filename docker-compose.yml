@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: frontquil_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-frontquil}
+      POSTGRES_USER: ${POSTGRES_USER:-frontquil}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-frontquil_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - frontquil_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-frontquil} -d ${POSTGRES_DB:-frontquil}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  frontquil_pgdata:
