@@ -11,9 +11,9 @@ The **Admin Dashboard** (`/admin`) is your private staff control centre for mana
   - Highlights **Action Required** alerts (for example, under-18 applicants needing guardian consent follow-up or any email notifications that need a retry).
   - Lets you switch between recent **Volunteers**, **Contributors**, and **Editorial** activity and jump straight to review.
 
-## 2. Articles & Stories (`/admin/content`)
-- **What it is for:** Publishing and managing public editorial articles (**Insights**) and first-hand accounts (**Stories**).
-- **What it does:** Create new drafts in English or Bangla, **Publish** approved pieces to the live site, or **Withdraw** an article from public view at any time.
+## 2. Insights (Articles) & Stories (`/admin/articles` and `/admin/stories`)
+- **What it is for:** Publishing and managing public editorial articles (**Insights**) and first-hand accounts (**Stories**) in separate sections.
+- **What it does:** Write articles or stories in plain paragraphs (no coding or HTML needed), upload an optional cover picture (automatically compressed for fast loading), **Edit** existing items, **Publish** to the live site, or **Withdraw** from public view at any time.
 
 ## 3. People & Consent (`/admin/people`)
 - **What it is for:** Protecting privacy and managing public profile consent for authors, volunteers, and contributors.

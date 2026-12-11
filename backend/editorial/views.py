@@ -1,4 +1,6 @@
+import secrets
 from django.utils import timezone
+from django.utils.text import slugify
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.generics import ListAPIView, RetrieveAPIView
@@ -75,11 +77,21 @@ class PublicArticleDetailSerializer(PublicArticleCardSerializer):
 
 class AdminArticleSerializer(serializers.ModelSerializer):
     sources = ArticleSourceSerializer(many=True, required=False)
+    slug = serializers.SlugField(required=False, allow_blank=True)
 
     class Meta:
         model = Article
         fields = "__all__"
         read_only_fields = ("id", "created_by", "created_at", "updated_at")
+
+    def validate(self, attrs):
+        if not attrs.get("slug") and not self.instance:
+            base = slugify(attrs.get("title", ""))[:170] or "post"
+            candidate = base
+            if Article.objects.filter(slug=candidate).exists():
+                candidate = f"{base}-{secrets.token_hex(2)}"
+            attrs["slug"] = candidate
+        return attrs
 
 
 class HomepageView(APIView):

@@ -1,11 +1,13 @@
 from django.db.models import Count
+from django.http import HttpResponse
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from accounts.permissions import IsAdministrator, IsAnyStaff
-from core.models import AnalyticsEvent, AuditLog, NotificationRecord, NotificationStatus, SiteSettings
+from accounts.permissions import IsAdministrator, IsAnyStaff, IsEditorOrAdmin
+from core.models import AnalyticsEvent, AuditLog, NotificationRecord, NotificationStatus, SiteSettings, UploadedMedia
 from core.services import attempt_send_notification, record_audit
 from editorial.models import Article, ArticleStatus
 from partners.models import PartnerEnquiry, PartnerEnquiryStatus
@@ -245,3 +247,48 @@ class AdminAnalyticsSummaryView(APIView):
             "events_by_type": by_type,
             "campaign_attribution": by_campaign,
         })
+
+
+ALLOWED_UPLOAD_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB after client compression
+
+
+class AdminMediaUploadView(APIView):
+    permission_classes = (IsEditorOrAdmin,)
+    parser_classes = (MultiPartParser, FormParser)
+
+    def post(self, request):
+        file_obj = request.FILES.get("file")
+        if not file_obj:
+            return Response({"detail": "No image file provided."}, status=status.HTTP_400_BAD_REQUEST)
+        if file_obj.content_type not in ALLOWED_UPLOAD_TYPES:
+            return Response(
+                {"detail": "Only JPEG, PNG, WebP, or GIF images are allowed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if file_obj.size > MAX_UPLOAD_BYTES:
+            return Response(
+                {"detail": "Image exceeds maximum size (5 MB)."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        media = UploadedMedia.objects.create(
+            filename=str(file_obj.name)[:255],
+            content_type=file_obj.content_type,
+            data=file_obj.read(),
+        )
+        return Response(
+            {"id": str(media.id), "url": f"/api/v1/core/media/{media.id}/"},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class PublicMediaServeView(APIView):
+    permission_classes = (AllowAny,)
+
+    def get(self, request, pk):
+        media = UploadedMedia.objects.filter(pk=pk).first()
+        if not media:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        resp = HttpResponse(bytes(media.data), content_type=media.content_type)
+        resp["Cache-Control"] = "public, max-age=31536000, immutable"
+        return resp

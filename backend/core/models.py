@@ -120,6 +120,16 @@ class AuditLog(models.Model):
         ordering = ["-created_at"]
 
 
+class UploadedMedia(models.Model):
+    """Stores compressed editorial & About Us images persistently in PostgreSQL."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    filename = models.CharField(max_length=255, blank=True, default="")
+    content_type = models.CharField(max_length=64, default="image/jpeg")
+    data = models.BinaryField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class AnalyticsEvent(models.Model):
     """Strictly non-personal operational analytics and campaign attribution."""
 
@@ -135,3 +145,13 @@ class AnalyticsEvent(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class UploadedMedia(models.Model):
+    """Stores compressed editorial & About Us images persistently in PostgreSQL."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    filename = models.CharField(max_length=255, blank=True, default="")
+    content_type = models.CharField(max_length=64, default="image/jpeg")
+    data = models.BinaryField()
+    created_at = models.DateTimeField(auto_now_add=True)

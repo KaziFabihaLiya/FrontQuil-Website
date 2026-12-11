@@ -100,9 +100,12 @@ export default function AdminDashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button href="/admin/content" variant="primary" size="sm">
+            <Button href="/admin/articles" variant="primary" size="sm">
               <FileText className="h-3.5 w-3.5" />
-              Manage Content
+              Manage Insights
+            </Button>
+            <Button href="/admin/stories" variant="outline" size="sm">
+              Manage Stories
             </Button>
             <Button href="/admin/settings" variant="outline" size="sm">
               <Settings className="h-3.5 w-3.5" />
@@ -188,7 +191,7 @@ export default function AdminDashboardPage() {
           </Link>
 
           <Link
-            href="/admin/content"
+            href="/admin/articles"
             className="group rounded-xl border border-border bg-surface p-5 transition-colors hover:border-brand-primary"
           >
             <div className="flex items-center justify-between text-xs font-medium text-muted">
@@ -357,7 +360,7 @@ export default function AdminDashboardPage() {
                         {a.status}
                       </Badge>
                       <Link
-                        href="/admin/content"
+                        href={a.section === "stories" ? "/admin/stories" : "/admin/articles"}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-brand-primary hover:underline"
                       >
                         Edit <ArrowRight className="h-3 w-3" />

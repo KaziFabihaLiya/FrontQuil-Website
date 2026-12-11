@@ -79,7 +79,7 @@ class Article(models.Model):
     summary = models.TextField()
     body_html = models.TextField()
 
-    image_url = models.URLField(blank=True, default="")
+    image_url = models.CharField(max_length=500, blank=True, default="")
     image_alt = models.CharField(max_length=255, blank=True, default="")
     image_credit = models.CharField(max_length=255, blank=True, default="")
 

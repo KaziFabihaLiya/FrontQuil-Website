@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BookOpen,
   Briefcase,
   ExternalLink,
   FileText,
@@ -37,11 +38,18 @@ const NAV_LINKS: NavItem[] = [
     icon: LayoutDashboard,
   },
   {
-    label: "Articles & Stories",
-    href: "/admin/content",
+    label: "Insights (Articles)",
+    href: "/admin/articles",
     roles: ["administrator", "editor", "project_manager"],
     group: "Editorial",
     icon: FileText,
+  },
+  {
+    label: "Stories",
+    href: "/admin/stories",
+    roles: ["administrator", "editor", "project_manager"],
+    group: "Editorial",
+    icon: BookOpen,
   },
   {
     label: "People & Consent",

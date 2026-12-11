@@ -4,9 +4,11 @@ from core.views import (
     AdminAnalyticsSummaryView,
     AdminAuditLogViewSet,
     AdminDashboardView,
+    AdminMediaUploadView,
     AdminNotificationViewSet,
     AdminSettingsView,
     AnalyticsTrackView,
+    PublicMediaServeView,
     PublicSettingsView,
 )
 
@@ -17,6 +19,8 @@ router.register("admin/audit-logs", AdminAuditLogViewSet, basename="admin-audit-
 urlpatterns = [
     path("settings/", PublicSettingsView.as_view(), name="public-settings"),
     path("analytics/", AnalyticsTrackView.as_view(), name="analytics-track"),
+    path("media/<uuid:pk>/", PublicMediaServeView.as_view(), name="public-media-serve"),
+    path("admin/upload-image/", AdminMediaUploadView.as_view(), name="admin-media-upload"),
     path("admin/settings/", AdminSettingsView.as_view(), name="admin-settings"),
     path("admin/dashboard/", AdminDashboardView.as_view(), name="admin-dashboard"),
     path("admin/analytics-summary/", AdminAnalyticsSummaryView.as_view(), name="admin-analytics-summary"),
