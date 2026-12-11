@@ -300,6 +300,15 @@ def test_volunteer_program_23q_under18_and_admin_rbac(api_client, staff_users):
     assert st_res.status_code == 200
     assert st_res.data["status"] == "shortlisted"
 
+    # CSV export allowed for Volunteer Coordinator, blocked for Editor
+    csv_ok = api_client.get("/api/v1/volunteers/admin/program-applications/export_csv/")
+    assert csv_ok.status_code == 200
+    assert "text/csv" in csv_ok["Content-Type"]
+    assert "Nadia Islam" in csv_ok.content.decode("utf-8")
+
+    api_client.force_authenticate(user=staff_users[StaffRole.EDITOR])
+    assert api_client.get("/api/v1/volunteers/admin/program-applications/export_csv/").status_code == 403
+
 
 @pytest.mark.django_db
 def test_contributor_program_19q_conditional_other_and_admin_rbac(api_client, staff_users):
@@ -357,3 +366,12 @@ def test_contributor_program_19q_conditional_other_and_admin_rbac(api_client, st
     )
     assert st_res.status_code == 200
     assert st_res.data["status"] == "accepted"
+
+    # CSV export allowed for Editor, blocked for Volunteer Coordinator
+    csv_ok = api_client.get("/api/v1/submissions/admin/program-applications/export_csv/")
+    assert csv_ok.status_code == 200
+    assert "text/csv" in csv_ok["Content-Type"]
+    assert "Tariq Mahmud" in csv_ok.content.decode("utf-8")
+
+    api_client.force_authenticate(user=staff_users[StaffRole.VOLUNTEER_COORDINATOR])
+    assert api_client.get("/api/v1/submissions/admin/program-applications/export_csv/").status_code == 403

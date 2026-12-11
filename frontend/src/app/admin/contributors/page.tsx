@@ -128,14 +128,23 @@ export default function AdminContributorsPage() {
   return (
     <AdminShell>
       <div className="space-y-6">
-        <header className="space-y-1">
-          <h1 className="font-serif text-2xl font-bold text-ink">
-            Contributor Program Registrations
-          </h1>
-          <p className="text-sm text-muted">
-            Review contributor applications, expertise, availability, and engagement
-            history.
-          </p>
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-serif text-2xl font-bold text-ink">
+              Contributor Program Registrations
+            </h1>
+            <p className="text-sm text-muted">
+              Review contributor applications, expertise, availability, and engagement
+              history.
+            </p>
+          </div>
+          <a
+            href="/api/v1/submissions/admin/program-applications/export_csv/"
+            download="frontquil-contributor-registrations.csv"
+            className="inline-flex items-center rounded-md border border-brand-primary bg-surface px-4 py-2 text-sm font-medium text-brand-primary transition-colors hover:bg-surface-soft"
+          >
+            Export CSV
+          </a>
         </header>
 
         <div className="flex flex-wrap gap-3">

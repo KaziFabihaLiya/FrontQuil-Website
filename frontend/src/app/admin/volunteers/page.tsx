@@ -152,14 +152,23 @@ export default function AdminVolunteersPage() {
   return (
     <AdminShell>
       <div className="space-y-6">
-        <header className="space-y-1">
-          <h1 className="font-serif text-2xl font-bold text-ink">
-            Volunteer Program Applications (3-Month)
-          </h1>
-          <p className="text-sm text-muted">
-            Review applicants, flag under-18 guardian follow-up, track 12-session
-            attendance, and manage certificate eligibility.
-          </p>
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-serif text-2xl font-bold text-ink">
+              Volunteer Program Applications (3-Month)
+            </h1>
+            <p className="text-sm text-muted">
+              Review applicants, flag under-18 guardian follow-up, track 12-session
+              attendance, and manage certificate eligibility.
+            </p>
+          </div>
+          <a
+            href="/api/v1/volunteers/admin/program-applications/export_csv/"
+            download="frontquil-volunteer-applications.csv"
+            className="inline-flex items-center rounded-md border border-brand-primary bg-surface px-4 py-2 text-sm font-medium text-brand-primary transition-colors hover:bg-surface-soft"
+          >
+            Export CSV
+          </a>
         </header>
 
         {/* Search & Filter */}

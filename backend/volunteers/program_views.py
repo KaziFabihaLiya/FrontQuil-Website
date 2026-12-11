@@ -1,5 +1,7 @@
+import csv
 import secrets
 from django.db import transaction
+from django.http import HttpResponse
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -265,3 +267,81 @@ class AdminVolunteerProgramViewSet(viewsets.ModelViewSet):
         rec.attended = attended
         rec.save(update_fields=["attended"])
         return Response(AdminVolunteerProgramSerializer(app).data)
+
+    @action(detail=False, methods=["get"])
+    def export_csv(self, request):
+        qs = self.filter_queryset(self.get_queryset())
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="frontquil-volunteer-applications.csv"'
+        writer = csv.writer(response)
+        writer.writerow([
+            "Reference",
+            "Status",
+            "Full Name",
+            "Email",
+            "WhatsApp",
+            "Location",
+            "Age",
+            "Gender",
+            "Education Level",
+            "Institution",
+            "Department/Class/Year",
+            "Study Status",
+            "Preferred Team",
+            "Preferred Team (Other)",
+            "Previous Experience",
+            "Current Skills",
+            "Skills to Develop",
+            "Motivation",
+            "Weekly Hours",
+            "Online Teamwork",
+            "Weekly Sessions",
+            "Expected Learnings",
+            "Facebook",
+            "LinkedIn",
+            "Portfolio",
+            "Additional Info",
+            "Under 18 Follow-up",
+            "Orientation Completed",
+            "Submitted At",
+        ])
+        for app in qs:
+            writer.writerow([
+                app.reference_number,
+                app.status,
+                app.full_name,
+                app.email,
+                app.whatsapp_number,
+                app.current_location,
+                app.age,
+                app.gender,
+                app.educational_level,
+                app.institution_name,
+                app.department_class_year,
+                app.current_study_status,
+                app.preferred_team,
+                app.preferred_team_other_detail,
+                app.previous_experience,
+                app.current_skills,
+                app.skills_to_develop,
+                app.motivation,
+                app.weekly_hours,
+                app.comfortable_online_teamwork,
+                app.willing_weekly_sessions,
+                app.expected_learnings,
+                app.facebook_url,
+                app.linkedin_url,
+                app.portfolio_url,
+                app.additional_info,
+                "Yes" if app.requires_guardian_followup else "No",
+                "Yes" if app.orientation_completed else "No",
+                app.created_at.isoformat(),
+            ])
+        record_audit(
+            actor=request.user,
+            action="volunteer_program.exported_csv",
+            target_model="VolunteerProgramApplication",
+            target_id="bulk",
+            summary=f"Exported {qs.count()} volunteer application(s) to CSV.",
+        )
+        return response

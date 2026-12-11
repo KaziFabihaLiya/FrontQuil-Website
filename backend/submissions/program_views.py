@@ -1,5 +1,7 @@
+import csv
 import secrets
 from django.db import transaction
+from django.http import HttpResponse
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -213,3 +215,77 @@ class AdminContributorProgramViewSet(viewsets.ModelViewSet):
             note=note_text,
         )
         return Response(AdminContributorProgramSerializer(app).data)
+
+    @action(detail=False, methods=["get"])
+    def export_csv(self, request):
+        qs = self.filter_queryset(self.get_queryset())
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="frontquil-contributor-registrations.csv"'
+        writer = csv.writer(response)
+        writer.writerow([
+            "Reference",
+            "Status",
+            "Category",
+            "Full Name",
+            "Email",
+            "Contact Number (WhatsApp)",
+            "Location",
+            "Age",
+            "Professional Position",
+            "Organization",
+            "Educational Background",
+            "Years of Experience",
+            "LinkedIn",
+            "Portfolio",
+            "Expertise Areas",
+            "Expertise (Other)",
+            "Experience Summary",
+            "Contribution Preferences",
+            "Contribution (Other)",
+            "Availability",
+            "Session Format",
+            "Mentoring Interest",
+            "Why Contribute",
+            "Knowledge to Share",
+            "Additional Suggestions",
+            "Engagement History",
+            "Submitted At",
+        ])
+        for app in qs:
+            writer.writerow([
+                app.reference_number,
+                app.status,
+                app.contributor_category,
+                app.full_name,
+                app.email,
+                app.contact_number,
+                app.current_location,
+                app.age or "",
+                app.professional_position,
+                app.organization_name,
+                app.educational_background,
+                app.years_of_experience,
+                app.linkedin_url,
+                app.portfolio_url,
+                ", ".join(app.expertise_areas or []),
+                app.expertise_other_detail,
+                app.experience_summary,
+                ", ".join(app.contribution_preferences or []),
+                app.contribution_other_detail,
+                app.availability_frequency,
+                app.preferred_session_format,
+                app.mentoring_interest,
+                app.why_contribute,
+                app.knowledge_to_share,
+                app.additional_suggestions,
+                app.engagement_history,
+                app.created_at.isoformat(),
+            ])
+        record_audit(
+            actor=request.user,
+            action="contributor_program.exported_csv",
+            target_model="ContributorProgramApplication",
+            target_id="bulk",
+            summary=f"Exported {qs.count()} contributor registration(s) to CSV.",
+        )
+        return response
