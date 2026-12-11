@@ -304,7 +304,11 @@ def test_volunteer_program_23q_under18_and_admin_rbac(api_client, staff_users):
     csv_ok = api_client.get("/api/v1/volunteers/admin/program-applications/export_csv/")
     assert csv_ok.status_code == 200
     assert "text/csv" in csv_ok["Content-Type"]
-    assert "Nadia Islam" in csv_ok.content.decode("utf-8")
+    assert "no-store" in csv_ok["Cache-Control"]
+    csv_text = csv_ok.content.decode("utf-8")
+    assert csv_text.startswith("\ufeff")
+    assert "Nadia Islam" in csv_text
+    assert "'+8801700000000" in csv_text  # OWASP CSV formula injection safeguard
 
     api_client.force_authenticate(user=staff_users[StaffRole.EDITOR])
     assert api_client.get("/api/v1/volunteers/admin/program-applications/export_csv/").status_code == 403

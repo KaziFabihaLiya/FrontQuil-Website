@@ -1,6 +1,9 @@
+import csv
+import io
 import logging
 from django.conf import settings
 from django.core.mail import send_mail
+from django.http import HttpResponse
 from django.utils import timezone
 from core.models import AuditLog, NotificationRecord, NotificationStatus
 
@@ -58,3 +61,30 @@ def attempt_send_notification(record: NotificationRecord) -> NotificationRecord:
         record.error_message = str(exc)[:500]
     record.save(update_fields=["status", "sent_at", "error_message", "retry_count"])
     return record
+
+
+def _sanitize_csv_cell(value) -> str:
+    """Prevent OWASP CSV formula injection while preserving readable text."""
+    if value is None:
+        return ""
+    text = str(value).replace("\r\n", "\n").replace("\r", "\n").strip()
+    if text and text[0] in ("=", "+", "-", "@", "\t"):
+        return f"'{text}"
+    return text
+
+
+def build_csv_response(*, filename_prefix: str, headers: list[str], rows: list[list]) -> HttpResponse:
+    """Build an RFC 4180 compliant, UTF-8 BOM, non-cacheable CSV download."""
+    buffer = io.StringIO()
+    buffer.write("\ufeff")  # UTF-8 BOM for Excel / Bangla compatibility
+    writer = csv.writer(buffer, quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
+    writer.writerow([_sanitize_csv_cell(h) for h in headers])
+    for row in rows:
+        writer.writerow([_sanitize_csv_cell(cell) for cell in row])
+
+    today = timezone.now().strftime("%Y-%m-%d")
+    response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename_prefix}-{today}.csv"'
+    response["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response

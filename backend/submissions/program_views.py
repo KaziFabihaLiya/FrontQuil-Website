@@ -1,14 +1,12 @@
-import csv
 import secrets
 from django.db import transaction
-from django.http import HttpResponse
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.permissions import IsEditorOrAdmin
-from core.services import record_audit, send_notification_safe
+from core.services import build_csv_response, record_audit, send_notification_safe
 from submissions.models import (
     CONTRIBUTION_PREFERENCE_OPTIONS,
     EXPERTISE_AREA_OPTIONS,
@@ -219,48 +217,45 @@ class AdminContributorProgramViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"])
     def export_csv(self, request):
         qs = self.filter_queryset(self.get_queryset())
-        response = HttpResponse(content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = 'attachment; filename="frontquil-contributor-registrations.csv"'
-        writer = csv.writer(response)
-        writer.writerow([
-            "Reference",
+        headers = [
+            "Reference ID",
             "Status",
-            "Category",
+            "Contributor Category",
             "Full Name",
-            "Email",
+            "Email Address",
             "Contact Number (WhatsApp)",
-            "Location",
+            "Current Location",
             "Age",
             "Professional Position",
-            "Organization",
+            "Organization / Company",
             "Educational Background",
             "Years of Experience",
-            "LinkedIn",
-            "Portfolio",
-            "Expertise Areas",
+            "LinkedIn URL",
+            "Portfolio URL",
+            "Areas of Expertise",
             "Expertise (Other)",
             "Experience Summary",
             "Contribution Preferences",
             "Contribution (Other)",
-            "Availability",
-            "Session Format",
+            "Availability Frequency",
+            "Preferred Session Format",
             "Mentoring Interest",
             "Why Contribute",
             "Knowledge to Share",
             "Additional Suggestions",
             "Engagement History",
-            "Submitted At",
-        ])
-        for app in qs:
-            writer.writerow([
+            "Submitted At (UTC)",
+        ]
+        rows = [
+            [
                 app.reference_number,
-                app.status,
-                app.contributor_category,
+                app.get_status_display(),
+                app.contributor_category or "Unassigned",
                 app.full_name,
                 app.email,
                 app.contact_number,
                 app.current_location,
-                app.age or "",
+                app.age if app.age is not None else "",
                 app.professional_position,
                 app.organization_name,
                 app.educational_background,
@@ -279,13 +274,19 @@ class AdminContributorProgramViewSet(viewsets.ModelViewSet):
                 app.knowledge_to_share,
                 app.additional_suggestions,
                 app.engagement_history,
-                app.created_at.isoformat(),
-            ])
+                app.created_at.strftime("%Y-%m-%d %H:%M UTC"),
+            ]
+            for app in qs
+        ]
         record_audit(
             actor=request.user,
             action="contributor_program.exported_csv",
             target_model="ContributorProgramApplication",
             target_id="bulk",
-            summary=f"Exported {qs.count()} contributor registration(s) to CSV.",
+            summary=f"Exported {len(rows)} contributor registration(s) to CSV.",
         )
-        return response
+        return build_csv_response(
+            filename_prefix="frontquil-contributor-registrations",
+            headers=headers,
+            rows=rows,
+        )

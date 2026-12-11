@@ -1,14 +1,12 @@
-import csv
 import secrets
 from django.db import transaction
-from django.http import HttpResponse
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.permissions import IsVolunteerCoordinatorOrAdmin
-from core.services import record_audit, send_notification_safe
+from core.services import build_csv_response, record_audit, send_notification_safe
 from volunteers.models import (
     ProgramApplicationStatus,
     ProgramBatch,
@@ -271,56 +269,58 @@ class AdminVolunteerProgramViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"])
     def export_csv(self, request):
         qs = self.filter_queryset(self.get_queryset())
-        response = HttpResponse(content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = 'attachment; filename="frontquil-volunteer-applications.csv"'
-        writer = csv.writer(response)
-        writer.writerow([
-            "Reference",
+        headers = [
+            "Reference ID",
             "Status",
             "Full Name",
-            "Email",
-            "WhatsApp",
-            "Location",
+            "Email Address",
+            "Contact Number (WhatsApp)",
+            "Current Location",
             "Age",
             "Gender",
-            "Education Level",
-            "Institution",
-            "Department/Class/Year",
-            "Study Status",
+            "Educational Level",
+            "Educational Institution",
+            "Department / Class / Year",
+            "Current Study Status",
             "Preferred Team",
             "Preferred Team (Other)",
+            "Assigned Team",
             "Previous Experience",
             "Current Skills",
             "Skills to Develop",
             "Motivation",
             "Weekly Hours",
-            "Online Teamwork",
-            "Weekly Sessions",
+            "WhatsApp & Online Meetings",
+            "Weekly Skill Sessions",
             "Expected Learnings",
-            "Facebook",
-            "LinkedIn",
-            "Portfolio",
-            "Additional Info",
-            "Under 18 Follow-up",
+            "Facebook URL",
+            "LinkedIn URL",
+            "Portfolio URL",
+            "Additional Information",
+            "Under-18 Guardian Follow-up",
             "Orientation Completed",
-            "Submitted At",
-        ])
+            "Sessions Attended (of 12)",
+            "Submitted At (UTC)",
+        ]
+        rows = []
         for app in qs:
-            writer.writerow([
+            attended_count = sum(1 for s in app.session_attendance.all() if s.attended)
+            rows.append([
                 app.reference_number,
-                app.status,
+                app.get_status_display(),
                 app.full_name,
                 app.email,
                 app.whatsapp_number,
                 app.current_location,
                 app.age,
-                app.gender,
+                app.gender or "Not specified",
                 app.educational_level,
                 app.institution_name,
                 app.department_class_year,
                 app.current_study_status,
                 app.preferred_team,
                 app.preferred_team_other_detail,
+                app.assigned_team,
                 app.previous_experience,
                 app.current_skills,
                 app.skills_to_develop,
@@ -335,13 +335,18 @@ class AdminVolunteerProgramViewSet(viewsets.ModelViewSet):
                 app.additional_info,
                 "Yes" if app.requires_guardian_followup else "No",
                 "Yes" if app.orientation_completed else "No",
-                app.created_at.isoformat(),
+                attended_count,
+                app.created_at.strftime("%Y-%m-%d %H:%M UTC"),
             ])
         record_audit(
             actor=request.user,
             action="volunteer_program.exported_csv",
             target_model="VolunteerProgramApplication",
             target_id="bulk",
-            summary=f"Exported {qs.count()} volunteer application(s) to CSV.",
+            summary=f"Exported {len(rows)} volunteer application(s) to CSV.",
         )
-        return response
+        return build_csv_response(
+            filename_prefix="frontquil-volunteer-applications",
+            headers=headers,
+            rows=rows,
+        )
