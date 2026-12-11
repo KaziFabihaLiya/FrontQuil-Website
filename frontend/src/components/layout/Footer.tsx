@@ -18,6 +18,7 @@ const UTILITY_LINKS = [
   { label: "Copyright & Permissions", href: "/copyright-permissions" },
   { label: "Partner with us", href: "/partner-with-us" },
   { label: "Corrections", href: "/corrections" },
+  { label: "Staff Login", href: "/admin/login" },
 ] as const;
 
 interface FooterProps {

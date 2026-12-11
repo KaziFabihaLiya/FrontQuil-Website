@@ -70,6 +70,13 @@ export function Header() {
             </nav>
 
             <Link
+              href="/admin/login"
+              className="hidden rounded-md border border-border px-3 py-2 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-soft hover:text-brand-primary sm:inline-flex"
+            >
+              Login
+            </Link>
+
+            <Link
               href="/#join"
               className="hidden rounded-md bg-brand-primary px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-brand-deep sm:inline-flex"
             >
@@ -119,6 +126,15 @@ export function Header() {
                   </li>
                 );
               })}
+              <li className="mt-2 border-t border-border pt-2">
+                <Link
+                  href="/admin/login"
+                  onClick={() => setOpenForPath(null)}
+                  className="block rounded-md px-3 py-2.5 text-base font-medium text-ink hover:bg-surface-soft hover:text-brand-primary"
+                >
+                  Login
+                </Link>
+              </li>
             </ul>
           </nav>
         ) : null}
