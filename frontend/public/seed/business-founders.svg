@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750">
+  <rect width="1200" height="750" fill="#F5F7FA"/>
+  <rect x="120" y="110" width="440" height="530" rx="16" fill="#0866F5"/>
+  <rect x="610" y="110" width="470" height="250" rx="16" fill="#FFFFFF" stroke="#E6EAF0" stroke-width="2"/>
+  <rect x="610" y="390" width="470" height="250" rx="16" fill="#141820"/>
+  <circle cx="340" cy="300" r="90" fill="#FFFFFF" opacity="0.2"/>
+  <text x="170" y="540" font-family="Georgia, serif" font-size="38" font-weight="bold" fill="#FFFFFF">Founders &amp;</text>
+  <text x="170" y="586" font-family="Georgia, serif" font-size="38" font-weight="bold" fill="#FFFFFF">Ventures</text>
+  <text x="655" y="245" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="#141820">Business &amp; Entrepreneurship</text>
+  <text x="655" y="525" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">Regional Markets</text>
+</svg>

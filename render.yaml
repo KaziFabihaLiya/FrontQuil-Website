@@ -1,0 +1,27 @@
+databases:
+  - name: frontquil-db
+    plan: free
+    databaseName: frontquil
+    user: frontquil
+
+services:
+  - type: web
+    name: frontquil-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed_dev_data
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: frontquil-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "true"
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://frontquil-demo.vercel.app
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://frontquil-demo.vercel.app

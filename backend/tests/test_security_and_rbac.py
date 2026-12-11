@@ -235,3 +235,125 @@ def test_volunteer_closed_role_rejected_and_activation_metric(api_client, staff_
     metrics_after = api_client.get("/api/v1/volunteers/admin/applications/activation_metrics/")
     assert metrics_after.data["first_task_completed_volunteers"] == 1
     assert metrics_after.data["activation_rate"] == 1.0
+
+
+@pytest.mark.django_db
+def test_volunteer_program_23q_under18_and_admin_rbac(api_client, staff_users):
+    payload = {
+        "idempotency_key": "idem-vpr-1",
+        "full_name": "Nadia Islam",
+        "email": "nadia@example.com",
+        "whatsapp_number": "+8801700000000",
+        "current_location": "Dhaka",
+        "age": 16,
+        "gender": "Prefer not to say",
+        "educational_level": "College",
+        "institution_name": "Dhaka College",
+        "department_class_year": "HSC 1st Year",
+        "current_study_status": "Enrolled full-time",
+        "preferred_team": "Content Research Team",
+        "previous_experience": "Currently Learning",
+        "current_skills": "Writing and reading",
+        "skills_to_develop": "Research and teamwork",
+        "motivation": "Want to learn and contribute",
+        "weekly_hours": "4–5 hours",
+        "comfortable_online_teamwork": "Yes",
+        "willing_weekly_sessions": "Yes",
+        "expected_learnings": "Communication and research",
+        "decl_unpaid": True,
+        "decl_guidelines": True,
+        "decl_three_months": True,
+        "decl_active_participation": True,
+        "under_18_guardian_confirmed": False,
+    }
+    # Under-18 without guardian confirmation must fail
+    bad = api_client.post("/api/v1/volunteers/program/apply/", payload, format="json")
+    assert bad.status_code == 400
+
+    # Valid under-18 submission succeeds and flags requires_guardian_followup
+    payload["under_18_guardian_confirmed"] = True
+    ok = api_client.post("/api/v1/volunteers/program/apply/", payload, format="json")
+    assert ok.status_code == 201
+    assert ok.data["requires_guardian_followup"] is True
+    ref = ok.data["reference_number"]
+
+    # Idempotency prevents duplicate
+    dup = api_client.post("/api/v1/volunteers/program/apply/", payload, format="json")
+    assert dup.status_code == 200
+    assert dup.data["reference_number"] == ref
+
+    # Public & Editor cannot access volunteer program admin queue
+    assert api_client.get("/api/v1/volunteers/admin/program-applications/").status_code in (401, 403)
+    api_client.force_authenticate(user=staff_users[StaffRole.EDITOR])
+    assert api_client.get("/api/v1/volunteers/admin/program-applications/").status_code == 403
+
+    # Volunteer Coordinator can review, change status, and mark session attendance
+    api_client.force_authenticate(user=staff_users[StaffRole.VOLUNTEER_COORDINATOR])
+    list_res = api_client.get("/api/v1/volunteers/admin/program-applications/")
+    assert list_res.status_code == 200
+    app_id = list_res.data["results"][0]["id"]
+    st_res = api_client.post(
+        f"/api/v1/volunteers/admin/program-applications/{app_id}/change_status/",
+        {"status": "shortlisted", "reason": "Strong motivation"},
+        format="json",
+    )
+    assert st_res.status_code == 200
+    assert st_res.data["status"] == "shortlisted"
+
+
+@pytest.mark.django_db
+def test_contributor_program_19q_conditional_other_and_admin_rbac(api_client, staff_users):
+    payload = {
+        "idempotency_key": "idem-cpr-1",
+        "full_name": "Tariq Mahmud",
+        "email": "tariq@example.com",
+        "contact_number": "+8801800000000",
+        "current_location": "Chattogram",
+        "professional_position": "Senior Software Engineer",
+        "organization_name": "TechCorp",
+        "educational_background": "BSc in CSE",
+        "years_of_experience": 7,
+        "linkedin_url": "https://linkedin.com/in/tariq",
+        "expertise_areas": ["Information Technology", "Other"],
+        "expertise_other_detail": "",
+        "experience_summary": "7 years in distributed systems",
+        "contribution_preferences": ["Career Guidance", "Other"],
+        "contribution_other_detail": "",
+        "availability_frequency": "Once a month",
+        "preferred_session_format": "Online",
+        "mentoring_interest": "Yes",
+        "why_contribute": "Give back to students",
+        "knowledge_to_share": "Software engineering career paths",
+        "decl_voluntary_unpaid": True,
+    }
+    # Missing Other detail must fail
+    bad = api_client.post("/api/v1/submissions/program/apply/", payload, format="json")
+    assert bad.status_code == 400
+
+    payload["expertise_other_detail"] = "Cloud Architecture"
+    payload["contribution_other_detail"] = "Mock Technical Interviews"
+    ok = api_client.post("/api/v1/submissions/program/apply/", payload, format="json")
+    assert ok.status_code == 201
+    ref = ok.data["reference_number"]
+
+    # Idempotency prevents duplicate
+    dup = api_client.post("/api/v1/submissions/program/apply/", payload, format="json")
+    assert dup.status_code == 200
+    assert dup.data["reference_number"] == ref
+
+    # Volunteer Coordinator cannot access contributor program admin queue
+    api_client.force_authenticate(user=staff_users[StaffRole.VOLUNTEER_COORDINATOR])
+    assert api_client.get("/api/v1/submissions/admin/program-applications/").status_code == 403
+
+    # Editor can review & update status
+    api_client.force_authenticate(user=staff_users[StaffRole.EDITOR])
+    list_res = api_client.get("/api/v1/submissions/admin/program-applications/")
+    assert list_res.status_code == 200
+    app_id = list_res.data["results"][0]["id"]
+    st_res = api_client.post(
+        f"/api/v1/submissions/admin/program-applications/{app_id}/change_status/",
+        {"status": "accepted", "reason": "Approved mentor"},
+        format="json",
+    )
+    assert st_res.status_code == 200
+    assert st_res.data["status"] == "accepted"

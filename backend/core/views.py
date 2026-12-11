@@ -1,3 +1,4 @@
+from django.db.models import Count
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -8,8 +9,19 @@ from core.models import AnalyticsEvent, AuditLog, NotificationRecord, Notificati
 from core.services import attempt_send_notification, record_audit
 from editorial.models import Article, ArticleStatus
 from partners.models import PartnerEnquiry, PartnerEnquiryStatus
-from submissions.models import ContributorSubmission, SubmissionStatus
-from volunteers.models import VolunteerApplication, VolunteerApplicationStatus, VolunteerRole
+from submissions.models import (
+    ContributorProgramApplication,
+    ContributorProgramStatus,
+    ContributorSubmission,
+    SubmissionStatus,
+)
+from volunteers.models import (
+    ProgramApplicationStatus,
+    VolunteerApplication,
+    VolunteerApplicationStatus,
+    VolunteerProgramApplication,
+    VolunteerRole,
+)
 
 
 class PublicSiteSettingsSerializer(serializers.ModelSerializer):
@@ -17,6 +29,8 @@ class PublicSiteSettingsSerializer(serializers.ModelSerializer):
         model = SiteSettings
         fields = (
             "site_description",
+            "about_description",
+            "about_image_url",
             "public_contact_email",
             "public_contact_address",
             "public_contact_phone",
@@ -28,6 +42,7 @@ class PublicSiteSettingsSerializer(serializers.ModelSerializer):
             "enable_reactions",
             "enable_comments",
             "enable_membership",
+            "contributor_types",
         )
 
 
@@ -83,7 +98,69 @@ class AdminDashboardView(APIView):
     permission_classes = (IsAnyStaff,)
 
     def get(self, request):
+        vol_apps = VolunteerProgramApplication.objects.all()
+        contrib_apps = ContributorProgramApplication.objects.all()
+
+        recent_volunteers = [
+            {
+                "id": str(v.id),
+                "reference_number": v.reference_number,
+                "name": v.full_name,
+                "subtitle": v.preferred_team,
+                "status": v.status,
+                "requires_guardian_followup": v.requires_guardian_followup,
+                "created_at": v.created_at.isoformat(),
+            }
+            for v in vol_apps[:5]
+        ]
+
+        recent_contributors = [
+            {
+                "id": str(c.id),
+                "reference_number": c.reference_number,
+                "name": c.full_name,
+                "subtitle": c.professional_position,
+                "status": c.status,
+                "created_at": c.created_at.isoformat(),
+            }
+            for c in contrib_apps[:5]
+        ]
+
+        recent_articles = [
+            {
+                "id": str(a.id),
+                "title": a.title,
+                "section": a.section,
+                "status": a.status,
+                "updated_at": a.updated_at.isoformat(),
+            }
+            for a in Article.objects.order_by("-updated_at")[:5]
+        ]
+
+        team_breakdown = list(
+            vol_apps.values("preferred_team").annotate(count=Count("id")).order_by("-count")
+        )
+        volunteer_status_breakdown = list(
+            vol_apps.values("status").annotate(count=Count("id")).order_by("-count")
+        )
+
         return Response({
+            "pending_volunteer_program_apps": vol_apps.filter(
+                status=ProgramApplicationStatus.NEW
+            ).count(),
+            "total_volunteer_program_apps": vol_apps.count(),
+            "under18_followup_apps": vol_apps.filter(
+                requires_guardian_followup=True,
+                status__in=[
+                    ProgramApplicationStatus.NEW,
+                    ProgramApplicationStatus.UNDER_REVIEW,
+                    ProgramApplicationStatus.SHORTLISTED,
+                ],
+            ).count(),
+            "pending_contributor_program_apps": contrib_apps.filter(
+                status=ContributorProgramStatus.NEW
+            ).count(),
+            "total_contributor_program_apps": contrib_apps.count(),
             "pending_submissions": ContributorSubmission.objects.filter(
                 status=SubmissionStatus.AWAITING_REVIEW
             ).count(),
@@ -98,6 +175,14 @@ class AdminDashboardView(APIView):
                 status=NotificationStatus.FAILED
             ).count(),
             "published_articles": Article.objects.filter(status=ArticleStatus.PUBLISHED).count(),
+            "draft_articles": Article.objects.filter(
+                status__in=[ArticleStatus.DRAFT, ArticleStatus.IN_REVIEW]
+            ).count(),
+            "team_breakdown": team_breakdown,
+            "volunteer_status_breakdown": volunteer_status_breakdown,
+            "recent_volunteers": recent_volunteers,
+            "recent_contributors": recent_contributors,
+            "recent_articles": recent_articles,
         })
 
 
@@ -139,3 +224,24 @@ class AnalyticsTrackView(APIView):
             is_staff_traffic=bool(request.user and request.user.is_authenticated),
         )
         return Response({"status": "recorded"}, status=status.HTTP_201_CREATED)
+
+
+class AdminAnalyticsSummaryView(APIView):
+    permission_classes = (IsAnyStaff,)
+
+    def get(self, request):
+        non_staff = AnalyticsEvent.objects.filter(is_staff_traffic=False)
+        by_type = list(
+            non_staff.values("event_type").annotate(count=Count("id")).order_by("-count")
+        )
+        by_campaign = list(
+            non_staff.exclude(utm_source="")
+            .values("utm_source", "utm_medium", "utm_campaign")
+            .annotate(count=Count("id"))
+            .order_by("-count")[:10]
+        )
+        return Response({
+            "total_events": non_staff.count(),
+            "events_by_type": by_type,
+            "campaign_attribution": by_campaign,
+        })

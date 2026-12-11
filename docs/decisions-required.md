@@ -4,7 +4,7 @@ This document tracks items from Section 17 of `FrontQuil_Antigravity_Build_Instr
 
 ## Missing Source Files (From Phase 1 Repo Audit)
 1. **SRS Document:** `FrontQuil_Website_Software_Requirements_Specification (1).docx` is referenced as the functional source of truth but is not present in `D:\Projects\FrontQuil`.
-2. **Brand Assets:** FrontQuil logo files (vivid electric/royal blue monogram and wordmark) are not yet in the repository.
+2. **Brand Assets:** ~~FrontQuil logo files~~ **Supplied** in `frontend/public/Logo.jpeg` (light background) and `frontend/public/blackBGLogo.jpeg` (dark background). Integrated into `BrandLogo.tsx`. *(SVG/transparent PNG variants optional later if needed.)*
 3. **Visual References:** Hand-drawn homepage sketch, Buletin reference, and Global Peace Chain reference screenshots are not yet in the repository.
 
 ---

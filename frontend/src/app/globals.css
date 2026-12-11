@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --fq-brand-primary: #0866f5;
+  --fq-brand-deep: #0647b8;
+  --fq-ink: #141820;
+  --fq-muted: #687180;
+  --fq-surface: #ffffff;
+  --fq-surface-soft: #f5f7fa;
+  --fq-border: #e6eaf0;
+
+  --fq-success-text: #15803d;
+  --fq-success-bg: #dcfce7;
+  --fq-warning-text: #9a3412;
+  --fq-warning-bg: #ffedd5;
+  --fq-error-text: #b91c1c;
+  --fq-error-bg: #fee2e2;
+}
+
+@theme inline {
+  --color-brand-primary: var(--fq-brand-primary);
+  --color-brand-deep: var(--fq-brand-deep);
+  --color-ink: var(--fq-ink);
+  --color-muted: var(--fq-muted);
+  --color-surface: var(--fq-surface);
+  --color-surface-soft: var(--fq-surface-soft);
+  --color-border: var(--fq-border);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-bengali: "Noto Sans Bengali", "Vrinda", "SolaimanLipi", "Kalpurush", sans-serif;
+}
+
+html,
+body {
+  background-color: var(--fq-surface);
+  color: var(--fq-ink);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Ensure Bangla content always uses a legible Bangla-capable font stack */
+[lang="bn"],
+.font-bn {
+  font-family: var(--font-bengali);
+  line-height: 1.7;
+}
+
+/* Accessible keyboard focus indicator */
+:focus-visible {
+  outline: 2px solid var(--fq-brand-primary);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

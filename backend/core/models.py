@@ -3,6 +3,16 @@ from django.conf import settings
 from django.db import models
 
 
+def default_contributor_types():
+    return [
+        "Professional Contributors",
+        "Educational Contributors",
+        "Industry Experts",
+        "Retired Professionals",
+        "Entrepreneurial Contributors",
+    ]
+
+
 class SiteSettings(models.Model):
     """Configurable site-wide settings managed by Administrators in /admin."""
 
@@ -12,6 +22,15 @@ class SiteSettings(models.Model):
             "ASCEND International Limited, covering work, business, skills, technology, and economy."
         )
     )
+    about_description = models.TextField(
+        blank=True,
+        default=(
+            "FrontQuil is an independent editorial and participation platform published by "
+            "ASCEND International Limited, connecting students, practitioners, and organisations "
+            "across work, business, skills, technology, and economy."
+        ),
+    )
+    about_image_url = models.CharField(max_length=500, blank=True, default="/seed/lead-skills.svg")
     public_contact_email = models.EmailField(blank=True, default="")
     public_contact_address = models.TextField(blank=True, default="")
     public_contact_phone = models.CharField(max_length=64, blank=True, default="")
@@ -36,6 +55,7 @@ class SiteSettings(models.Model):
     enable_reactions = models.BooleanField(default=False)
     enable_comments = models.BooleanField(default=False)
     enable_membership = models.BooleanField(default=False)
+    contributor_types = models.JSONField(default=default_contributor_types, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
