@@ -15,7 +15,19 @@ from editorial.models import (
     StoryJourneyType,
 )
 from people.models import PersonProfile, PersonRoleType
-from volunteers.models import ProgramBatch, VolunteerRole
+from submissions.models import (
+    ContributorProgramApplication,
+    ContributorProgramStatus,
+    ContributorProgramStatusHistory,
+)
+from volunteers.models import (
+    ProgramApplicationStatus,
+    ProgramBatch,
+    VolunteerProgramApplication,
+    VolunteerProgramStatusHistory,
+    VolunteerRole,
+    VolunteerSessionAttendance,
+)
 
 
 class Command(BaseCommand):
@@ -281,10 +293,193 @@ class Command(BaseCommand):
         )
 
         # Volunteer Roles + Cohort Batch
-        ProgramBatch.objects.get_or_create(
+        batch, _ = ProgramBatch.objects.get_or_create(
             name="Cohort 1 — 2026 (Dev Seed)",
             defaults={"is_active": True},
         )
+
+        # Demo Volunteer Program Applications (3-Month Program Queue)
+        vol_demos = [
+            {
+                "reference_number": "FQ-VPR-DEMO01",
+                "status": ProgramApplicationStatus.NEW,
+                "full_name": "Nadia Islam (Demo)",
+                "email": "nadia-demo@example.invalid",
+                "whatsapp_number": "+8801711000001",
+                "current_location": "Dhaka",
+                "age": 17,
+                "gender": "Female",
+                "educational_level": "College",
+                "institution_name": "Viqarunnisa Noon College",
+                "department_class_year": "HSC 2nd Year",
+                "current_study_status": "Enrolled full-time",
+                "preferred_team": "Content Research Team",
+                "previous_experience": "Currently Learning",
+                "current_skills": "Reading comprehension, note-taking, basic Canva",
+                "skills_to_develop": "Fact-checking, structured research, teamwork",
+                "motivation": "I want to build practical research habits and collaborate with peers.",
+                "weekly_hours": "4–5 hours",
+                "comfortable_online_teamwork": "Yes",
+                "willing_weekly_sessions": "Yes",
+                "expected_learnings": "Editorial research and professional communication",
+                "decl_unpaid": True,
+                "decl_guidelines": True,
+                "decl_three_months": True,
+                "decl_active_participation": True,
+                "under_18_guardian_confirmed": True,
+                "requires_guardian_followup": True,
+            },
+            {
+                "reference_number": "FQ-VPR-DEMO02",
+                "status": ProgramApplicationStatus.SHORTLISTED,
+                "full_name": "Sabbir Ahmed (Demo)",
+                "email": "sabbir-demo@example.invalid",
+                "whatsapp_number": "+8801811000002",
+                "current_location": "Chattogram",
+                "age": 21,
+                "gender": "Male",
+                "educational_level": "University",
+                "institution_name": "University of Chittagong",
+                "department_class_year": "BBA 3rd Year",
+                "current_study_status": "Undergraduate student",
+                "preferred_team": "Graphics Design Team",
+                "previous_experience": "Yes",
+                "current_skills": "Figma, Canva, Adobe Illustrator, social media banners",
+                "skills_to_develop": "Brand consistency and leadership",
+                "motivation": "Looking to apply visual design skills to an editorial platform.",
+                "weekly_hours": "6–8 hours",
+                "comfortable_online_teamwork": "Yes",
+                "willing_weekly_sessions": "Yes",
+                "expected_learnings": "Design systems and team collaboration",
+                "portfolio_url": "https://frontquil.com",
+                "decl_unpaid": True,
+                "decl_guidelines": True,
+                "decl_three_months": True,
+                "decl_active_participation": True,
+                "under_18_guardian_confirmed": False,
+                "requires_guardian_followup": False,
+            },
+            {
+                "reference_number": "FQ-VPR-DEMO03",
+                "status": ProgramApplicationStatus.ACCEPTED,
+                "full_name": "Maliha Chowdhury (Demo)",
+                "email": "maliha-demo@example.invalid",
+                "whatsapp_number": "+8801911000003",
+                "current_location": "Sylhet",
+                "age": 20,
+                "gender": "Prefer not to say",
+                "educational_level": "University",
+                "institution_name": "SUST",
+                "department_class_year": "CSE 2nd Year",
+                "current_study_status": "Undergraduate student",
+                "preferred_team": "Video and Creative Media Team",
+                "previous_experience": "Currently Learning",
+                "current_skills": "Short-form video editing, CapCut, scripting",
+                "skills_to_develop": "Educational storytelling and public speaking",
+                "motivation": "Excited to produce educational reels and learn from mentors.",
+                "weekly_hours": "4–5 hours",
+                "comfortable_online_teamwork": "Yes",
+                "willing_weekly_sessions": "Yes",
+                "expected_learnings": "Creative media production and time management",
+                "decl_unpaid": True,
+                "decl_guidelines": True,
+                "decl_three_months": True,
+                "decl_active_participation": True,
+                "under_18_guardian_confirmed": False,
+                "requires_guardian_followup": False,
+                "orientation_completed": True,
+            },
+        ]
+
+        for v_data in vol_demos:
+            v_app, v_created = VolunteerProgramApplication.objects.update_or_create(
+                reference_number=v_data["reference_number"],
+                defaults={**v_data, "batch": batch},
+            )
+            if v_created:
+                VolunteerProgramStatusHistory.objects.create(
+                    application=v_app,
+                    from_status="",
+                    to_status=v_app.status,
+                    reason="Demo seed record",
+                )
+                VolunteerSessionAttendance.objects.bulk_create(
+                    [
+                        VolunteerSessionAttendance(
+                            application=v_app,
+                            session_number=n,
+                            attended=(v_app.status == ProgramApplicationStatus.ACCEPTED and n <= 3),
+                        )
+                        for n in range(1, 13)
+                    ]
+                )
+
+        # Demo Contributor Program Registrations (Contributor Queue)
+        contrib_demos = [
+            {
+                "reference_number": "FQ-CPR-DEMO01",
+                "status": ContributorProgramStatus.NEW,
+                "full_name": "Dr. Farhana Kabir (Demo)",
+                "email": "farhana-demo@example.invalid",
+                "contact_number": "+8801722000001",
+                "current_location": "Dhaka",
+                "age": 38,
+                "professional_position": "Associate Professor & Researcher",
+                "organization_name": "Dhaka Institute of Economics",
+                "educational_background": "PhD in Development Economics",
+                "years_of_experience": 12,
+                "linkedin_url": "https://www.linkedin.com/company/taskatm24/",
+                "portfolio_url": "https://frontquil.com",
+                "expertise_areas": ["Education and Research", "Career Development"],
+                "experience_summary": "12 years teaching economics, mentoring thesis students, and publishing policy briefs.",
+                "contribution_preferences": ["Online Knowledge-Sharing Sessions", "Student Mentorship"],
+                "availability_frequency": "Once a month",
+                "preferred_session_format": "Online",
+                "mentoring_interest": "Yes",
+                "why_contribute": "To help university students connect academic concepts to real career paths.",
+                "knowledge_to_share": "Research methods, policy analysis, and scholarship preparation.",
+                "decl_voluntary_unpaid": True,
+                "contributor_category": "Educational Contributors",
+            },
+            {
+                "reference_number": "FQ-CPR-DEMO02",
+                "status": ContributorProgramStatus.ACCEPTED,
+                "full_name": "Tanvir Hossain (Demo)",
+                "email": "tanvir-demo@example.invalid",
+                "contact_number": "+8801822000002",
+                "current_location": "Dhaka",
+                "age": 33,
+                "professional_position": "Principal Product Engineer",
+                "organization_name": "CloudScale Systems",
+                "educational_background": "BSc in Computer Science & Engineering",
+                "years_of_experience": 9,
+                "linkedin_url": "https://www.linkedin.com/company/taskatm24/",
+                "portfolio_url": "https://frontquil.com",
+                "expertise_areas": ["Information Technology", "Business and Entrepreneurship"],
+                "experience_summary": "9 years building SaaS platforms and interviewing early-career engineers.",
+                "contribution_preferences": ["CV and Interview Guidance", "Industry Insights"],
+                "availability_frequency": "Twice a month",
+                "preferred_session_format": "Both",
+                "mentoring_interest": "Maybe",
+                "why_contribute": "Students often lack practical feedback on CVs and technical interviews.",
+                "knowledge_to_share": "Software engineering portfolios, system design basics, and interview prep.",
+                "decl_voluntary_unpaid": True,
+                "contributor_category": "Industry Experts",
+            },
+        ]
+
+        for c_data in contrib_demos:
+            c_app, c_created = ContributorProgramApplication.objects.update_or_create(
+                reference_number=c_data["reference_number"],
+                defaults=c_data,
+            )
+            if c_created:
+                ContributorProgramStatusHistory.objects.create(
+                    application=c_app,
+                    from_status="",
+                    to_status=c_app.status,
+                    reason="Demo seed record",
+                )
 
         VolunteerRole.objects.update_or_create(
             slug="dev-seed-research-volunteer",
